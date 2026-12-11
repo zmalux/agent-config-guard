@@ -17,18 +17,27 @@ It helps maintainers review repository-controlled instructions and MCP configura
 
 | Rule | Severity | Condition |
 |---|---:|---|
-| `CFG001` | High | Invalid JSON that tools may interpret inconsistently |
+| `CFG001` | High | Invalid JSON that tools may interpret inconsistently (JSON with comments is accepted in `.vscode/` and `.zed/`) |
 | `CFG002` | Medium | Configuration larger than the scan limit |
 | `CFG003` | Medium | Non-UTF-8 configuration |
-| `SEC001` | Critical | Credential-like field containing an inline value |
-| `SEC002` | Critical | Value matching a high-confidence credential pattern |
-| `NET001` | High | Non-local remote MCP URL using HTTP |
+| `CFG004` | Medium | Configuration file that could not be read (permissions, broken link) |
+| `CFG005` | Medium | Configuration symlink pointing outside the scanned directory (not followed) |
+| `SEC001` | Critical | Credential-like field (token, password, API key, `Authorization` header, ...) containing an inline value |
+| `SEC002` | Critical | Value matching a high-confidence credential pattern (GitHub, OpenAI/Anthropic, AWS, Google, Slack, GitLab, npm, Hugging Face, Stripe, private keys) or a URL with an embedded password |
+| `NET001` | High | Non-local remote URL using HTTP |
 | `MCP001` | High | MCP process launched through a command shell |
 | `MCP002` | High | Package-runner invocation without an exact version |
 | `MCP003` | Medium | Automatic package-install confirmation |
-| `MCP004` | Critical | Privileged container or host control access |
-| `INS001` | High | Invisible or bidirectional Unicode control characters |
-| `INS002` | High | Suspicious overrides, shell downloads, or credential instructions |
+| `MCP004` | Critical | Privileged container or host access (`--privileged`, host network/PID, dangerous capabilities, host root mounts, Docker socket) |
+| `PRM001` | Critical | Project settings disable agent permission prompts (`bypassPermissions`) |
+| `PRM002` | High | Project settings pre-approve unrestricted shell or tool use (`Bash`, `Bash(*)`, `*`) |
+| `PRM003` | Medium | Project settings enable every repository MCP server without review |
+| `HOK001` | High | Agent hook that downloads code and pipes it to a shell |
+| `INS001` | High | Invisible or bidirectional Unicode control characters, including Unicode tag characters |
+| `INS002` | High | Suspicious overrides, shell downloads (curl/wget, PowerShell cradles, base64 to shell), or credential instructions |
+| `INS003` | Medium | Instructions asking the agent to hide actions from the user |
+
+Run `agent-config-guard --list-rules` to print the catalogue.
 
 These findings are review signals, not proof of malicious intent. See [the threat model](docs/THREAT_MODEL.md) for scope and limitations.
 
@@ -67,7 +76,11 @@ agent-config-guard . --format json --output reports/agent-config-guard.json
 agent-config-guard . --format sarif --output reports/agent-config-guard.sarif
 agent-config-guard . --fail-on high
 agent-config-guard . --exclude tests/fixtures/unsafe
+agent-config-guard . --fail-on never   # report only, never fail the build
+agent-config-guard --list-rules
 ```
+
+SARIF reports include rule metadata and `security-severity` scores, so they can be uploaded to GitHub code scanning.
 
 Exit codes:
 
@@ -77,12 +90,13 @@ Exit codes:
 
 ## Files scanned
 
-- `.mcp.json` and `mcp.json`
-- `settings.json` and `settings.local.json`
-- `AGENTS.md`
-- `CLAUDE.md`
-- `copilot-instructions.md`
+- `.mcp.json`, `mcp.json` (including `.vscode/mcp.json` and `.cursor/mcp.json`) and `claude_desktop_config.json`
+- `settings.json` and `settings.local.json` (for example `.claude/`, `.gemini/`, `.vscode/`)
+- `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `copilot-instructions.md`
+- `.cursorrules`, `.windsurfrules`, `.clinerules`
+- Rule directories: `.cursor/rules/*.mdc`, `.github/instructions/*.instructions.md`, `.github/prompts/*.prompt.md`, `.windsurf/rules/*.md`, `.clinerules/*.md`
 
+Symlinked configuration that resolves outside the scanned directory is reported and never read.
 Common dependency, build, virtual-environment, and version-control directories below the scan root are skipped without being traversed, so large `node_modules` or `.venv` trees add no scan time.
 Additional relative paths or globs can be excluded explicitly with repeatable `--exclude` options. Exclusions should be narrowly scoped and reviewed in pull requests.
 

@@ -25,11 +25,11 @@ dependencies = []
 agent-config-guard = "agent_config_guard.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/wkosh/agent-config-guard"
-Issues = "https://github.com/wkosh/agent-config-guard/issues"
-Source = "https://github.com/wkosh/agent-config-guard"
-Documentation = "https://github.com/wkosh/agent-config-guard#readme"
-Changelog = "https://github.com/wkosh/agent-config-guard/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/zmalux/agent-config-guard"
+Issues = "https://github.com/zmalux/agent-config-guard/issues"
+Source = "https://github.com/zmalux/agent-config-guard"
+Documentation = "https://github.com/zmalux/agent-config-guard#readme"
+Changelog = "https://github.com/zmalux/agent-config-guard/blob/main/CHANGELOG.md"
 
 [tool.hatch.version]
 path = "src/agent_config_guard/__init__.py"

@@ -1,5 +1,5 @@
 # Copy to .github/workflows/agent-config-guard.yml in a repository you maintain.
-# The PyPI install below works AFTER 0.1.1 has actually been published.
+# The PyPI install below works AFTER 0.2.0 has actually been published.
 name: Review agent configuration
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install reviewed scanner version
-        run: python -m pip install kosh-config-guard==0.1.1
+        run: python -m pip install kosh-config-guard==0.2.0
       - name: Scan recognized agent and MCP configuration
         run: agent-config-guard . --format sarif --output reports/agent-config-guard.sarif --fail-on high
       - name: Preserve findings, including when the severity gate fails

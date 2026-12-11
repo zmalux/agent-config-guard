@@ -1,9 +1,20 @@
-# Publishing 0.1.1
+# Publishing a release
 
 Release procedure: complete the checks below before treating a version as published.
 The existing public v0.1.0 release is preserved. Do not move its tag or replace its assets.
 
-## First-time setup
+## Every release
+
+1. Bump `__version__` in `src/agent_config_guard/__init__.py` and move the `Unreleased` CHANGELOG entries under the new version.
+2. Merge through a pull request with all required checks green.
+3. Create a NEW tag `vX.Y.Z` on the merged commit and publish a non-prerelease GitHub release. The publishing workflow verifies that the tag equals `v` + package version.
+4. Approve the `pypi` environment deployment when GitHub asks, and confirm the version on https://pypi.org/project/kosh-config-guard/ before announcing it.
+
+## Repository move to `zmalux`
+
+The repository now lives at `zmalux/agent-config-guard`. PyPI Trusted Publishing matches the GitHub owner and repository, and the publisher registered for 0.1.1 names the old owner `wkosh`. Before the first release from `zmalux`, open https://pypi.org/manage/project/kosh-config-guard/settings/publishing/ and add a GitHub publisher with owner `zmalux`, repository `agent-config-guard`, workflow `publish.yml`, environment `pypi`. Remove the old `wkosh` publisher after the new one has published successfully. The `pypi` environment must also exist in this repository.
+
+## First-time setup (history, 0.1.1)
 
 1. Sign in to your own PyPI account and complete its account/email and two-factor requirements.
 2. Open https://pypi.org/manage/account/publishing/ and add a pending GitHub publisher:
