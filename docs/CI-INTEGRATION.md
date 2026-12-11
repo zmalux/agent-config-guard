@@ -2,12 +2,12 @@
 
 The scanner reads recognized configuration/instruction files and produces review signals. It does not execute MCP commands or contact their endpoints. Review findings manually; a clean scan is not a guarantee of safety. See THREAT_MODEL.md for limitations.
 
-After 0.1.1 is published to PyPI, copy `examples/github-actions/agent-config-guard.yml` into your repository's `.github/workflows/` directory. The example pins the scanner version, uses read-only repository permissions, scans pull requests without privileged triggers, and retains a SARIF artifact even when high/critical findings fail the check. It does not require GitHub code-scanning permissions or upload source to a scanning service.
+After 0.2.0 is published to PyPI, copy `examples/github-actions/agent-config-guard.yml` into your repository's `.github/workflows/` directory. The example pins the scanner version, uses read-only repository permissions, scans pull requests without privileged triggers, and retains a SARIF artifact even when high/critical findings fail the check. It does not require GitHub code-scanning permissions or upload source to a scanning service.
 
 Before publication, install the built local wheel instead:
 
 ```console
-python -m pip install --no-index --no-deps /path/to/kosh_config_guard-0.1.1-py3-none-any.whl
+python -m pip install --no-index --no-deps /path/to/kosh_config_guard-0.2.0-py3-none-any.whl
 agent-config-guard /path/to/your/repository --format sarif --output report.sarif --fail-on high
 ```
 
