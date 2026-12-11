@@ -83,7 +83,7 @@ Exit codes:
 - `CLAUDE.md`
 - `copilot-instructions.md`
 
-Common dependency, build, virtual-environment, and version-control directories are excluded.
+Common dependency, build, virtual-environment, and version-control directories below the scan root are skipped without being traversed, so large `node_modules` or `.venv` trees add no scan time.
 Additional relative paths or globs can be excluded explicitly with repeatable `--exclude` options. Exclusions should be narrowly scoped and reviewed in pull requests.
 
 ## Responsible use
