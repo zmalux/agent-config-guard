@@ -6,14 +6,14 @@ build-backend = "hatchling.build"
 name = "kosh-config-guard"
 dynamic = ["version"]
 description = "Offline, static security scanner for coding-agent and MCP configuration files."
-readme = "README.md"
+readme = "docs/PYPI.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "wkosh" }]
 keywords = ["security", "mcp", "ai-agents", "static-analysis", "sarif"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
@@ -35,7 +35,7 @@ Changelog = "https://github.com/zmalux/agent-config-guard/blob/main/CHANGELOG.md
 path = "src/agent_config_guard/__init__.py"
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/docs", "/examples", "/scripts", "/.github", "/README.md", "/CHANGELOG.md", "/SECURITY.md", "/CONTRIBUTING.md", "/CODE_OF_CONDUCT.md", "/LICENSE", "/pyproject.toml"]
+include = ["/src", "/tests", "/docs", "/examples", "/scripts", "/assets", "/action.yml", "/.pre-commit-hooks.yaml", "/.github", "/README.md", "/CHANGELOG.md", "/SECURITY.md", "/CONTRIBUTING.md", "/CODE_OF_CONDUCT.md", "/LICENSE", "/pyproject.toml"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_config_guard"]

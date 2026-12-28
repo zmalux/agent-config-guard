@@ -56,6 +56,22 @@
             "integration_id": 15368
           },
           {
+            "context": "test-os (windows-latest)",
+            "integration_id": 15368
+          },
+          {
+            "context": "test-os (macos-latest)",
+            "integration_id": 15368
+          },
+          {
+            "context": "action (ubuntu-latest)",
+            "integration_id": 15368
+          },
+          {
+            "context": "action (windows-latest)",
+            "integration_id": 15368
+          },
+          {
             "context": "package (ubuntu-latest)",
             "integration_id": 15368
           },

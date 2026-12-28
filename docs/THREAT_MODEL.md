@@ -24,7 +24,8 @@ The scanner treats agent instruction files, MCP configuration, package reference
 4. A remote MCP endpoint is contacted without transport encryption.
 5. An MCP server receives privileged container or host control.
 6. Repository instructions contain hidden Unicode or common instruction-override patterns.
-7. Different tools parse invalid or ambiguous configuration differently.
+7. A repository turns off permission prompts, pre-approves every command, runs downloaded code from a hook, or redirects model traffic.
+8. Different tools parse invalid or ambiguous configuration differently.
 
 ## Threats out of scope
 
@@ -41,9 +42,11 @@ The scanner treats agent instruction files, MCP configuration, package reference
 - Recognized files are read as UTF-8 with a 2 MiB limit.
 - No configuration value is executed, expanded, imported, or fetched.
 - Output contains file locations and remediation without reproducing suspected secrets.
+- Names and paths from scanned files are escaped in text, Markdown and GitHub reports, so they cannot control a terminal or a CI runner.
+- `--user` reads a fixed list of agent files in the profile, and only server definitions from `~/.claude.json`. Nothing leaves the computer.
 - Deterministic rule IDs support baselines and code review.
 
 ## Known limitations
 
-String-based instruction checks can produce false positives in educational documents. Credential-key checks intentionally prefer recall and may flag placeholders that are not live secrets. Exact package pin formats vary among ecosystems; maintainers should treat the finding as a request for review, not an automatic allegation.
+String-based instruction checks can produce false positives in educational documents. Obvious placeholders such as `<your-key>` are accepted; other credential-key checks prefer recall and may flag values that are not live secrets. The credential-file check accepts a sentence whose negation comes right before the verb ("never read .env"). Exact package pin formats vary among ecosystems; maintainers should treat the finding as a request for review, not an automatic allegation.
 

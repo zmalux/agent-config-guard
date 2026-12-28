@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0 - 2026-12-28
+
+### Added
+
+- GitHub Action (`uses: zmalux/agent-config-guard@v0.3.0`) with pull request annotations, a job summary table and optional SARIF.
+- pre-commit hook.
+- `--user` scans the agent configuration in your own profile: Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini, Codex instructions and Zed.
+- `--write-baseline` and `--baseline` accept existing findings and report only new ones; `--ignore RULE` drops a rule.
+- `--explain RULE`, and [docs/RULES.md](docs/RULES.md) with the reason, fix and examples for every rule.
+- `--format markdown` and `--format github`; colors in the terminal (respects `NO_COLOR`).
+- `CFG006` for duplicate JSON keys and `NET002` for repositories that redirect the model API to another host. `PRM001` also covers the VS Code auto-approve settings.
+- Skills, subagents, commands, rules and prompts are scanned, as well as `SKILL.md`, `mcp_config.json`, and the MCP servers in VS Code and Zed settings.
+
+### Fixed
+
+- Line numbers point to the server that caused the finding. Before, every `npx` pointed to the first one.
+- Fewer false alarms: "copy `.env.example` to `.env`", "never read `.env`", `process.env`, emoji and Persian or Indic text, byte order marks from Windows editors, placeholders such as `<your-key>`, token limits, and `apiKeyHelper`.
+- Pinned packages are recognized with `pipx run`, `uvx --from`, `uv tool run`, `pnpm dlx`, `npx --package` and `cmd /c npx`, and unpinned ones are now found with all of them. `MCP003` is reported only when the package is not pinned.
+- `bash -lc` counts as a shell command (`MCP001`); `bash -e script` no longer does.
+- Deeply nested JSON is reported instead of stopping the scan with an error.
+- Names from scanned files can no longer send control sequences to the terminal or commands to a CI log, and `NET001` leaves out URL queries, which may hold tokens.
+- Reports redirected to a file on Windows are always UTF-8.
+
+### Changed
+
+- Text and SARIF descriptions changed with the new rule catalogue. JSON keeps its fields.
+
 ## 0.2.0 - 2026-12-11
 
 ### Added

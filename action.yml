@@ -1,0 +1,43 @@
+name: Agent Config Guard
+description: Find risky MCP servers, agent permissions, hidden instructions and leaked credentials in coding-agent configuration.
+author: zmalux
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  path:
+    description: Directory to scan, relative to the workspace.
+    default: "."
+  fail-on:
+    description: Fail the job at this severity or above (info, low, medium, high, critical, never).
+    default: high
+  exclude:
+    description: Paths or globs to skip, one per line.
+    default: ""
+  ignore:
+    description: Rule IDs not to report, one per line.
+    default: ""
+  baseline:
+    description: Baseline file with already accepted findings.
+    default: ""
+  sarif-file:
+    description: Also write a SARIF report to this file, for GitHub code scanning.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Scan agent configuration
+      shell: bash
+      env:
+        ACG_PATH: ${{ inputs.path }}
+        ACG_FAIL_ON: ${{ inputs.fail-on }}
+        ACG_EXCLUDE: ${{ inputs.exclude }}
+        ACG_IGNORE: ${{ inputs.ignore }}
+        ACG_BASELINE: ${{ inputs.baseline }}
+        ACG_SARIF_FILE: ${{ inputs.sarif-file }}
+      # -I keeps Python from importing modules planted in the scanned repository.
+      run: |
+        python="$(command -v python3 || command -v python)" || { echo "::error::Python 3.10 or later is required"; exit 2; }
+        "$python" -I "$GITHUB_ACTION_PATH/scripts/action.py"
