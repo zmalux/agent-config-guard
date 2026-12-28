@@ -10,7 +10,7 @@ Settings → Rules → Rulesets → New ruleset → **Import a ruleset**, then i
 
 | File | Protects | Rules |
 |---|---|---|
-| `protect-main.json` | default branch | no deletion, no force-push, changes only through pull requests with resolved conversations, required CI checks (tests on 3.10–3.13, package build on Linux/Windows, workflow lint, CodeQL) |
+| `protect-main.json` | default branch | no deletion, no force-push, changes only through pull requests with resolved conversations, required CI checks (tests on 3.10–3.13 and on Windows and macOS, the GitHub Action, package build on Linux/Windows, workflow lint, CodeQL) |
 | `protect-release-tags.json` | `v*` tags | no deletion, no update, no force-push, so a published release tag can never be moved |
 
 No approving review is required, so a single maintainer can still merge their

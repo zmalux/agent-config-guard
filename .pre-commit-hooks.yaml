@@ -1,0 +1,7 @@
+- id: agent-config-guard
+  name: Agent Config Guard
+  description: Find risky MCP servers, agent permissions, hidden instructions and leaked credentials in coding-agent configuration.
+  entry: agent-config-guard
+  language: python
+  pass_filenames: false
+  always_run: true

@@ -1,29 +1,29 @@
 # Copy to .github/workflows/agent-config-guard.yml in a repository you maintain.
-# The PyPI install below works AFTER 0.2.0 has actually been published.
-name: Review agent configuration
+# Findings appear on pull requests and in the Security tab.
+name: Agent config
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
 jobs:
   scan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: zmalux/agent-config-guard@v0.3.0
         with:
-          python-version: '3.13'
-      - name: Install reviewed scanner version
-        run: python -m pip install kosh-config-guard==0.2.0
-      - name: Scan recognized agent and MCP configuration
-        run: agent-config-guard . --format sarif --output reports/agent-config-guard.sarif --fail-on high
-      - name: Preserve findings, including when the severity gate fails
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+          fail-on: high
+          sarif-file: agent-config-guard.sarif
+      - name: Send findings to code scanning
+        # Pull requests from forks have a read-only token.
+        if: always() && (github.event_name == 'push' || !github.event.pull_request.head.repo.fork)
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
-          name: agent-config-guard-report
-          path: reports/agent-config-guard.sarif
-          if-no-files-found: ignore
+          sarif_file: agent-config-guard.sarif

@@ -21,7 +21,7 @@ python -m unittest discover -s tests -v
 
 Every new rule must include:
 
-1. A stable rule ID and severity, registered in `RULES` (`src/agent_config_guard/models.py`).
+1. A stable rule ID and severity, registered in `src/agent_config_guard/catalog.py` with why it matters, a fix and examples. Then run `python scripts/generate_rules_doc.py`.
 2. A minimal unsafe fixture.
 3. A safe fixture that demonstrates a non-finding.
 4. Automated tests.

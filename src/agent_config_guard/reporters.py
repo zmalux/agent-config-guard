@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 from collections import Counter
 from pathlib import Path
+from urllib.parse import quote
 
-from .models import RULES, SEVERITY_ORDER, Finding
+from .catalog import RULES
+from .models import SEVERITY_ORDER, Finding
 from . import __version__
 
 
@@ -37,8 +39,8 @@ def _sarif_rule(rule_id: str, severity: str, fallback_title: str, recommendation
         "name": rule_id,
         "shortDescription": {"text": title},
         "fullDescription": {"text": title},
-        "help": {"text": recommendation or title},
-        "helpUri": f"{INFORMATION_URI}#what-it-detects",
+        "help": {"text": f"{rule.why} {rule.fix}" if rule else recommendation or title},
+        "helpUri": f"{INFORMATION_URI}/blob/main/docs/RULES.md#{rule_id.lower()}",
         "defaultConfiguration": {"level": SARIF_LEVELS[default_severity]},
         "properties": {"tags": ["security"], "security-severity": SECURITY_SEVERITY[default_severity]},
     }
@@ -60,10 +62,11 @@ def as_sarif(findings: list[Finding], root: Path) -> str:
             "message": {"text": finding.message},
             "locations": [{
                 "physicalLocation": {
-                    "artifactLocation": {"uri": item["path"], "uriBaseId": "%SRCROOT%"},
+                    "artifactLocation": {"uri": quote(str(item["path"]), errors="backslashreplace"), "uriBaseId": "%SRCROOT%"},
                     "region": {"startLine": finding.line},
                 }
             }],
+            "partialFingerprints": {"agentConfigGuard/v1": finding.fingerprint(root)},
             "properties": {"severity": finding.severity},
         })
     payload = {
@@ -77,19 +80,76 @@ def as_sarif(findings: list[Finding], root: Path) -> str:
     return json.dumps(payload, indent=2, ensure_ascii=False)
 
 
-def as_text(findings: list[Finding], root: Path) -> str:
+def printable(text: str) -> str:
+    """Escape control and invisible characters.
+
+    Names and paths come from the scanned files. Without this, one of them
+    could move the terminal cursor, fake a line of the report or, in a CI log,
+    issue a workflow command.
+    """
+    return "".join(char if char.isprintable() else ascii(char)[1:-1] for char in text)
+
+
+def _count_line(findings: list[Finding]) -> str:
+    counts = ", ".join(f"{count} {severity}" for severity, count in summary(findings).items() if count)
+    noun = "finding" if len(findings) == 1 else "findings"
+    return f"{len(findings)} {noun}: {counts}" if findings else "no findings"
+
+
+COLORS = {"critical": "\x1b[1;91m", "high": "\x1b[93m", "medium": "\x1b[96m", "low": "\x1b[2m", "info": "\x1b[2m"}
+RESET, BOLD, DIM = "\x1b[0m", "\x1b[1m", "\x1b[2m"
+
+
+def as_text(findings: list[Finding], root: Path, color: bool = False) -> str:
+    def paint(code: str, text: str) -> str:
+        return f"{code}{text}{RESET}" if color else text
+
     if not findings:
         return "Agent Config Guard: no findings."
-    counts = ", ".join(f"{count} {severity}" for severity, count in summary(findings).items() if count)
-    lines = [f"Agent Config Guard: {len(findings)} finding(s) ({counts})"]
+    lines: list[str] = []
     for finding in findings:
-        item = finding.to_dict(root)
-        lines.append(f"{finding.severity.upper():8} {finding.rule_id} {item['path']}:{finding.line} {finding.message}")
+        location = printable(f"{finding.to_dict(root)['path']}:{finding.line}")
+        severity = paint(COLORS[finding.severity], f"{finding.severity.upper():8}")
+        lines.append(f"{severity} {finding.rule_id} {paint(BOLD, location)} {printable(finding.message)}")
         if finding.recommendation:
-            lines.append(f"         Fix: {finding.recommendation}")
+            lines.append(paint(DIM, f"         Fix: {finding.recommendation}"))
+    example = findings[0].rule_id
+    lines += ["", f"Agent Config Guard: {_count_line(findings)}", f"Run agent-config-guard --explain {example} to learn more about a rule."]
     return "\n".join(lines)
 
 
-def rules_table() -> str:
-    width = max(len(rule.severity) for rule in RULES.values())
-    return "\n".join(f"{rule.rule_id}  {rule.severity:<{width}}  {rule.title}" for rule in RULES.values())
+def _markdown_cell(text: str) -> str:
+    escaped = printable(text)
+    for char in "\\`*_[]<>|#@":
+        escaped = escaped.replace(char, f"&#{ord(char)};")
+    return escaped
+
+
+def as_markdown(findings: list[Finding], root: Path) -> str:
+    """Render a table for pull request comments and GitHub job summaries."""
+    lines = ["### Agent Config Guard", "", f"{_count_line(findings).capitalize()}."]
+    if findings:
+        lines += ["", "| Severity | Rule | Location | Finding |", "|---|---|---|---|"]
+    for finding in findings:
+        rule = f"[{finding.rule_id}]({INFORMATION_URI}/blob/main/docs/RULES.md#{finding.rule_id.lower()})"
+        location = f"{_markdown_cell(str(finding.to_dict(root)['path']))}:{finding.line}"
+        lines.append(f"| {finding.severity} | {rule} | {location} | {_markdown_cell(finding.message)} |")
+    return "\n".join(lines)
+
+
+def _command_escape(text: str, is_property: bool = False) -> str:
+    text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return text.replace(":", "%3A").replace(",", "%2C") if is_property else text
+
+
+def as_github(findings: list[Finding], root: Path) -> str:
+    """Render GitHub Actions annotations, shown next to the line in a pull request."""
+    levels = {"critical": "error", "high": "error", "medium": "warning", "low": "notice", "info": "notice"}
+    lines = []
+    for finding in findings:
+        path = _command_escape(str(finding.to_dict(root)["path"]), True)
+        title = _command_escape(f"{finding.rule_id} ({finding.severity})", True)
+        message = _command_escape(printable(f"{finding.message} {finding.recommendation}"))
+        lines.append(f"::{levels[finding.severity]} file={path},line={finding.line},title={title}::{message}")
+    lines.append(f"Agent Config Guard: {_count_line(findings)}")
+    return "\n".join(lines)

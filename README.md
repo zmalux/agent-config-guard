@@ -1,113 +1,121 @@
-# Agent Config Guard
+<p>
+  <picture><source media="(max-width: 600px)" srcset="assets/hero-small.svg" /><img src="assets/hero.svg" width="836" alt="Agent Config Guard: offline security scanner for coding agents and MCP servers" /></picture>
+</p>
 
-Agent Config Guard is an offline, static security scanner for coding-agent and Model Context Protocol (MCP) configuration files.
+Claude Code, Cursor, Copilot and other coding agents read their settings and instructions **from the repository you open**. A file like `.mcp.json` or `AGENTS.md` can start programs, turn off permission prompts or tell the agent what to do.
 
-It helps maintainers review repository-controlled instructions and MCP configuration before those files reach an AI agent with access to a shell, source code, credentials, or external tools.
+**Agent Config Guard** reads those files and tells you what looks risky, before the agent does. It works offline, never runs anything it finds, and has no dependencies besides Python 3.10+.
 
-## Safety properties
+<p>
+  <picture><source media="(max-width: 600px)" srcset="assets/terminal-small.svg" /><img src="assets/terminal.svg" width="836" alt="Scan of an unsafe example: suspicious instructions, an unpinned package, a credential in the file, a server started through a shell and a remote server over plain HTTP. 7 findings: 1 critical, 5 high, 1 medium." /></picture>
+</p>
 
-- Never starts an MCP server.
-- Never makes a network request.
-- Never evaluates configuration commands.
-- Reads only recognized configuration and instruction files under the selected directory.
-- Uses deterministic rules and produces reviewable findings.
-- Has no runtime dependencies.
-
-## What it detects
-
-| Rule | Severity | Condition |
-|---|---:|---|
-| `CFG001` | High | Invalid JSON that tools may interpret inconsistently (JSON with comments is accepted in `.vscode/` and `.zed/`) |
-| `CFG002` | Medium | Configuration larger than the scan limit |
-| `CFG003` | Medium | Non-UTF-8 configuration |
-| `CFG004` | Medium | Configuration file that could not be read (permissions, broken link) |
-| `CFG005` | Medium | Configuration symlink pointing outside the scanned directory (not followed) |
-| `SEC001` | Critical | Credential-like field (token, password, API key, `Authorization` header, ...) containing an inline value |
-| `SEC002` | Critical | Value matching a high-confidence credential pattern (GitHub, OpenAI/Anthropic, AWS, Google, Slack, GitLab, npm, Hugging Face, Stripe, private keys) or a URL with an embedded password |
-| `NET001` | High | Non-local remote URL using HTTP |
-| `MCP001` | High | MCP process launched through a command shell |
-| `MCP002` | High | Package-runner invocation without an exact version |
-| `MCP003` | Medium | Automatic package-install confirmation |
-| `MCP004` | Critical | Privileged container or host access (`--privileged`, host network/PID, dangerous capabilities, host root mounts, Docker socket) |
-| `PRM001` | Critical | Project settings disable agent permission prompts (`bypassPermissions`) |
-| `PRM002` | High | Project settings pre-approve unrestricted shell or tool use (`Bash`, `Bash(*)`, `*`) |
-| `PRM003` | Medium | Project settings enable every repository MCP server without review |
-| `HOK001` | High | Agent hook that downloads code and pipes it to a shell |
-| `INS001` | High | Invisible or bidirectional Unicode control characters, including Unicode tag characters |
-| `INS002` | High | Suspicious overrides, shell downloads (curl/wget, PowerShell cradles, base64 to shell), or credential instructions |
-| `INS003` | Medium | Instructions asking the agent to hide actions from the user |
-
-Run `agent-config-guard --list-rules` to print the catalogue.
-
-These findings are review signals, not proof of malicious intent. See [the threat model](docs/THREAT_MODEL.md) for scope and limitations.
-
-## Quick start
-
-Python 3.10 or later is required.
-
-Run directly from a checkout without installing:
+### Try it
 
 ```bash
-PYTHONPATH=src python -m agent_config_guard .
+pipx install git+https://github.com/zmalux/agent-config-guard
+
+agent-config-guard                    # the project in this folder
+agent-config-guard --user             # your own Claude, Cursor, VS Code... settings
+agent-config-guard --explain MCP002   # what a rule means and how to fix it
 ```
 
-PowerShell:
+No pipx? `python -m pip install` with the same address works too. Releases on PyPI are named [`kosh-config-guard`](https://pypi.org/project/kosh-config-guard/).
 
-```powershell
-$env:PYTHONPATH = "src"
-python -m agent_config_guard .
+### What it finds
+
+| | Examples | Rules |
+|---|---|---|
+| **MCP servers** | unpinned `npx`/`uvx` packages, commands hidden in a shell, containers that control the host | `MCP001`–`MCP004` |
+| **Permissions** | prompts turned off, `Bash(*)` allowed, every project server enabled | `PRM001`–`PRM003` |
+| **Hooks** | scripts downloaded and run automatically | `HOK001` |
+| **Instructions** | "ignore previous instructions", reading `~/.ssh`, hiding things from the user, invisible Unicode | `INS001`–`INS003` |
+| **Credentials** | tokens, passwords and private keys written in the file | `SEC001`–`SEC002` |
+| **Network** | remote servers over HTTP, model traffic sent to another host | `NET001`–`NET002` |
+| **The files themselves** | invalid JSON, duplicate keys, links that leave the project | `CFG001`–`CFG006` |
+
+[Every rule, with an example and a fix](docs/RULES.md)
+
+<details>
+<summary><b>Files it reads</b></summary>
+
+<br />
+
+- **MCP:** `.mcp.json`, `mcp.json` (also in `.vscode/` and `.cursor/`), `mcp_config.json`, `claude_desktop_config.json`
+- **Settings:** `settings.json` and `settings.local.json` (`.claude/`, `.gemini/`, `.vscode/`, `.zed/`)
+- **Instructions:** `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `SKILL.md`, `copilot-instructions.md`, `.cursorrules`, `.windsurfrules`, `.clinerules`
+- **Folders:** skills, agents, commands, rules and prompts inside `.claude/`, `.agents/`, `.cursor/`, `.github/`, `.codex/` and `.gemini/`, plus Windsurf and Cline rules
+
+Codex's `config.toml` is not read yet. Folders such as `node_modules`, `.venv`, `dist` and `build` are skipped.
+
+</details>
+
+### Use it in your project
+
+**GitHub Actions.** Problems show up next to the line in the pull request, with a table in the job summary.
+
+```yaml
+name: Agent config
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: zmalux/agent-config-guard@v0.3.0
 ```
 
-To build and test a local distribution, follow [the publishing guide](docs/PUBLISHING.md).
-The installed command supports `agent-config-guard --version`.
+**pre-commit**
 
-## Integrate with GitHub Actions
+```yaml
+repos:
+  - repo: https://github.com/zmalux/agent-config-guard
+    rev: v0.3.0
+    hooks:
+      - id: agent-config-guard
+```
 
-See the [CI integration guide](docs/CI-INTEGRATION.md) and the
-[copyable workflow](examples/github-actions/agent-config-guard.yml).
-The example uses a pinned scanner version, read-only repository access and a SARIF
-artifact.
-It scans recognized agent/MCP configuration, not every source file in the repository.
-
-## Reports and CI gates
+**Already have findings?** Accept the current ones and get warned only about new ones:
 
 ```bash
-agent-config-guard . --format json --output reports/agent-config-guard.json
-agent-config-guard . --format sarif --output reports/agent-config-guard.sarif
-agent-config-guard . --fail-on high
-agent-config-guard . --exclude tests/fixtures/unsafe
-agent-config-guard . --fail-on never   # report only, never fail the build
-agent-config-guard --list-rules
+agent-config-guard --write-baseline .agent-config-guard-baseline.json
+agent-config-guard --baseline .agent-config-guard-baseline.json
 ```
 
-SARIF reports include rule metadata and `security-severity` scores, so they can be uploaded to GitHub code scanning.
+[More on CI: options, code scanning and baselines](docs/CI-INTEGRATION.md)
 
-Exit codes:
+<details>
+<summary><b>Useful options</b></summary>
 
-- `0`: scan completed and no finding met the failure threshold.
-- `1`: at least one finding met the failure threshold.
-- `2`: invalid command-line input.
+<br />
 
-## Files scanned
+| Option | What it does |
+|---|---|
+| `--fail-on LEVEL` | exit with 1 at this severity or above: `info`, `low`, `medium`, `high` (default), `critical` or `never` |
+| `--exclude GLOB` | skip a path; can be repeated |
+| `--ignore RULE` | do not report a rule; can be repeated |
+| `--format FORMAT` | `text`, `json`, `sarif`, `markdown` or `github` |
+| `--output FILE` | write the report to a file |
+| `--list-rules` | print all rules |
 
-- `.mcp.json`, `mcp.json` (including `.vscode/mcp.json` and `.cursor/mcp.json`) and `claude_desktop_config.json`
-- `settings.json` and `settings.local.json` (for example `.claude/`, `.gemini/`, `.vscode/`)
-- `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `copilot-instructions.md`
-- `.cursorrules`, `.windsurfrules`, `.clinerules`
-- Rule directories: `.cursor/rules/*.mdc`, `.github/instructions/*.instructions.md`, `.github/prompts/*.prompt.md`, `.windsurf/rules/*.md`, `.clinerules/*.md`
+Exit codes: `0` nothing at or above the chosen level, `1` findings, `2` wrong usage or a file error.
 
-Symlinked configuration that resolves outside the scanned directory is reported and never read.
-Common dependency, build, virtual-environment, and version-control directories below the scan root are skipped without being traversed, so large `node_modules` or `.venv` trees add no scan time.
-Additional relative paths or globs can be excluded explicitly with repeatable `--exclude` options. Exclusions should be narrowly scoped and reviewed in pull requests.
+</details>
 
-## Responsible use
+### Good to know
 
-Scan only repositories you own, maintain, or are authorized to assess. Do not place real credentials in test fixtures or bug reports. If you discover a security problem in this project, follow [SECURITY.md](SECURITY.md).
+A finding means "look at this", not "this is malware". And a clean result is not a guarantee: the scanner knows common patterns, it does not understand every sentence or check what an MCP package does. The [threat model](docs/THREAT_MODEL.md) explains the limits.
 
-## Contributing
+### Contribute
 
-Rule proposals should include a safe fixture, a triggering fixture, tests, a remediation, and a false-positive discussion. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Found a false alarm, or something it should catch? [Open an issue](https://github.com/zmalux/agent-config-guard/issues/new/choose) in Portuguese or English, or read [CONTRIBUTING.md](CONTRIBUTING.md). For a vulnerability in the scanner, use the [security policy](SECURITY.md).
 
-## License
+[Apache License 2.0](LICENSE) · [Changelog](CHANGELOG.md) · made by [zmalux](https://github.com/zmalux)
 
-Apache License 2.0. See [LICENSE](LICENSE).
+<p>
+  <img src="assets/footer.svg" width="836" alt="" />
+</p>
